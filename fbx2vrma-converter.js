@@ -117,7 +117,10 @@ class FBXToVRMAConverterFixed {
       }
 
       console.log(`Converting ${inputPath} to ${outputPath}...`);
-
+      
+      // Ensure the output directory exists before invoking FBX2glTF
+      await fs.ensureDir(path.dirname(outputPath));
+      
       // Step 1: Convert FBX to glTF (JSON + embedded)
       await this.convertFBXToGLTF(inputPath, tempGltfPath, fbx2gltfPath);
 
