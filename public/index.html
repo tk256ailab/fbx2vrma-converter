@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FBX to VRMA</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #eef2f5; color: #17212b; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+    main { width: min(680px, 100%); background: #fff; border: 1px solid #d7dee5; border-radius: 12px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 16px 45px #26374618; }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 42px); letter-spacing: -1px; }
+    p { color: #5d6b78; margin: 0 0 28px; }
+    label { display: block; font-weight: 650; margin: 18px 0 8px; }
+    input[type=number] { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #b8c3cc; border-radius: 7px; background: #fafcfd; }
+    .drop-zone { display: grid; place-items: center; min-height: 130px; padding: 18px; box-sizing: border-box; border: 2px dashed #aebbc6; border-radius: 9px; background: #f8fafb; color: #5d6b78; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+    .drop-zone:hover, .drop-zone.is-dragging { border-color: #1769aa; background: #edf6fc; color: #1769aa; }
+    .drop-zone strong, .drop-zone span { display: block; }
+    .drop-zone strong { font-size: 17px; }
+    .drop-zone span { margin-top: 6px; font-size: 14px; }
+    #file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    button { margin-top: 26px; width: 100%; border: 0; border-radius: 7px; padding: 13px 18px; background: #1769aa; color: white; font-size: 16px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #status { min-height: 24px; margin-top: 18px; color: #41515e; }
+    a { color: #1769aa; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>FBX to VRMA</h1>
+    <p>选择一个 FBX 动画文件，在本机完成转换。</p>
+    <form id="form">
+      <label for="file">FBX 文件</label>
+      <label class="drop-zone" id="drop-zone" for="file">
+        <span><strong id="file-name">点击选择或将 FBX 文件拖到这里</strong><span id="file-hint">仅支持 .fbx 文件</span></span>
+      </label>
+      <input id="file" type="file" accept=".fbx" required>
+      <label for="framerate">帧率</label>
+      <input id="framerate" type="number" min="1" max="240" value="30" required>
+      <button id="submit" type="submit">开始转换</button>
+    </form>
+    <div id="status" role="status"></div>
+  </main>
+  <script>
+    const form = document.querySelector('#form');
+    const fileInput = document.querySelector('#file');
+    const dropZone = document.querySelector('#drop-zone');
+    const fileName = document.querySelector('#file-name');
+    const fileHint = document.querySelector('#file-hint');
+    const button = document.querySelector('#submit');
+    const status = document.querySelector('#status');
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+
+    function setSelectedFile(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.fbx')) {
+        status.textContent = '请选择 .fbx 文件。';
+        return;
+      }
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      fileInput.files = transfer.files;
+      fileName.textContent = file.name;
+      fileHint.textContent = formatFileSize(file.size);
+      status.textContent = '';
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropZone.classList.add('is-dragging');
+      });
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropZone.classList.remove('is-dragging');
+      });
+    });
+    dropZone.addEventListener('drop', event => setSelectedFile(event.dataTransfer.files[0]));
+    fileInput.addEventListener('change', () => setSelectedFile(fileInput.files[0]));
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) return;
+      button.disabled = true;
+      status.textContent = '正在转换，请稍候...';
+      try {
+        const fileData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = () => reject(new Error('读取文件失败。'));
+          reader.readAsDataURL(file);
+        });
+        const response = await fetch('/api/convert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: file.name, fileData, framerate: document.querySelector('#framerate').value })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || '转换失败。');
+        const link = document.createElement('a');
+        link.href = `data:application/octet-stream;base64,${result.data}`;
+        link.download = result.fileName;
+        link.click();
+        status.textContent = `转换完成：${result.fileName}`;
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

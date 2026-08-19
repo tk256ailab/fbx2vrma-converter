@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node fbx2vrma-converter.js",
+    "serve": "node server.js",
     "setup": "./setup.sh",
     "postinstall": "node scripts/postinstall.js",
     "test": "node --test test.js"

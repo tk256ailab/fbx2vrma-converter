@@ -59,6 +59,24 @@ If the script fails, download the binary from the [FBX2glTF releases page](https
 
 ## Usage
 
+### Browser interface
+
+Start the local web server, then open `http://127.0.0.1:3000` in a browser:
+
+```bash
+npm run serve
+```
+
+Choose an FBX file and framerate in the browser. You can click the upload area or drag an `.fbx` file onto it. The converted `.vrma` file is downloaded automatically. The server only listens on the local computer by default. Set `PORT` to use another port, for example `PORT=8080 npm run serve`.
+
+On Windows, double-click `启动转换器.vbs` to start the server without showing a command window. It opens the browser automatically. To stop the service, end its `node.exe` process in Task Manager. `启动转换器.bat` is also available when you need to see server logs.
+
+### Contributing and push permissions
+
+This project is released under the [MIT License](LICENSE), which allows you to use, modify, publish, and distribute your own copy, provided that the license notice is retained.
+
+The MIT License does **not** automatically grant permission to push directly to the author's GitHub repository. Direct push access requires the repository owner to add your GitHub account as a collaborator. Without that access, create your own fork, push changes to the fork, and open a pull request to `TK-256/fbx2vrma-converter` instead.
+
 ### Single file
 
 `-o` is optional. If omitted, the output is saved in the same directory as the input with the same filename and a `.vrma` extension.
